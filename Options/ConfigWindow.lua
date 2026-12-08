@@ -104,7 +104,7 @@ function ConfigWindow:BuildTopBar(Window)
 
     local Title = Window:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
     Title:SetPoint("TOPLEFT", 22, -14)
-    Title:SetText("|cffffffffMy|r|cffffd100UnitFrames|r")
+    Title:SetText("|cffffffffHealo|r |cffffd100Frameos|r")
 
     local SearchBox = CreateFrame("EditBox", nil, Window, "BackdropTemplate")
     SearchBox:SetSize(240, 24)
@@ -280,7 +280,7 @@ function ConfigWindow:BuildFooter(Window)
     local Version = "?"
     local GetMetadata = (C_AddOns ~= nil and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
     if GetMetadata ~= nil then
-        Version = GetMetadata("MyUnitFrames", "Version") or Version
+        Version = GetMetadata(AddonName, "Version") or Version
     end
 
     local Left = Window:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -348,8 +348,8 @@ end
 
 MUF:RegisterEvent("PLAYER_LOGIN", function(Self)
     local Panel = CreateFrame("Frame")
-    Panel.name = "MyUnitFrames"
-    MUF.Widgets.CreateButton(Panel, "Open MyUnitFrames options", 16, -16, 200, function()
+    Panel.name = "Healo Frameos"
+    MUF.Widgets.CreateButton(Panel, "Open Healo Frameos options", 16, -16, 200, function()
         ConfigWindow:Toggle()
     end)
     if Settings ~= nil and Settings.RegisterCanvasLayoutCategory ~= nil then

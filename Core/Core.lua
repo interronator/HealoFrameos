@@ -9,7 +9,7 @@ MUF.EventHandlers = {}
 MUF.EventFrame = CreateFrame("Frame")
 
 function MUF:Print(Message)
-    print("|cff33ccffMyUnitFrames|r: " .. tostring(Message))
+    print("|cff33ccffHealo Frameos|r: " .. tostring(Message))
 end
 
 function MUF:RegisterEvent(Event, Handler)

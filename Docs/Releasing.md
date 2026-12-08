@@ -1,11 +1,11 @@
-# Releasing MyUnitFrames
+# Releasing Healo Frameos
 
 A release is made by pushing a version tag. GitHub then builds the zip, attaches it to a GitHub release and uploads it to CurseForge.
 
 ## One-time setup
 
 1. Create the project at https://authors.curseforge.com (game: World of Warcraft, class: Addons) and wait for approval.
-2. Copy the numeric project ID from the project page and add this line to `MyUnitFrames.toc`, under `## Version`:
+2. Copy the numeric project ID from the project page and add this line to `HealoFrameos.toc`, under `## Version`:
 
    `## X-Curse-Project-ID: 123456`
 
@@ -39,7 +39,7 @@ The tag name decides how CurseForge labels the file:
 
 ## Version number
 
-`MyUnitFrames.toc` holds `## Version: @project-version@`. The packager replaces it with the tag name in the released zip. In the development copy the game shows the placeholder text, which is expected.
+`HealoFrameos.toc` holds `## Version: @project-version@`. The packager replaces it with the tag name in the released zip. In the development copy the game shows the placeholder text, which is expected.
 
 ## Changelog
 

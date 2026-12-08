@@ -5,6 +5,7 @@ local function PrintSecretProbe(Label, Value)
 end
 
 SLASH_MYUNITFRAMES1 = "/muf"
+SLASH_MYUNITFRAMES2 = "/healo"
 SlashCmdList["MYUNITFRAMES"] = function(Message)
     local Command = string.lower(strtrim(Message))
 

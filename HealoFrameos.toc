@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## AllowLoadGameType: forever
-## Title: MyUnitFrames
+## Title: Healo Frameos
 ## Notes: X-Perl style unit frames for WoW Forever.
 ## Author: masil
 ## Version: @project-version@

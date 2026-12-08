@@ -1,4 +1,4 @@
-# MyUnitFrames
+# Healo Frameos
 
 X-Perl style unit frames for World of Warcraft (Forever client).
 
@@ -19,14 +19,14 @@ X-Perl style unit frames for World of Warcraft (Forever client).
 
 | Command | What it does |
 | --- | --- |
-| `/muf` | Open the options window |
+| `/muf` or `/healo` | Open the options window |
 | `/muf unlock` | Unlock the frames so they can be dragged |
 | `/muf lock` | Lock the frames again |
 | `/muf reset` | Reset all settings for this profile |
 
 ## Installing by hand
 
-Copy the `MyUnitFrames` folder into `Interface/AddOns` of the game client and restart the game.
+Copy the `HealoFrameos` folder into `Interface/AddOns` of the game client and restart the game.
 
 ## Releasing
 

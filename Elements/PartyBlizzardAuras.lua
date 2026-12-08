@@ -80,7 +80,7 @@ function PartyBlizzardAuras:EnsureCompactFrames()
     local Success = pcall(SetCVar, "useCompactPartyFrames", "1")
     self:Log("raid-style party frames were off, switched on (ok=" .. tostring(Success) .. "); needs /reload")
     if Success == true then
-        print("|cff33ff99MyUnitFrames|r: turned on raid-style party frames so party buffs can show in combat. Type /reload once.")
+        print("|cff33ff99Healo Frameos|r: turned on raid-style party frames so party buffs can show in combat. Type /reload once.")
     end
 end
 
