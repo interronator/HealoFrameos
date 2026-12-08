@@ -4,6 +4,7 @@
 ## Notes: X-Perl style unit frames for WoW Forever.
 ## Author: masil
 ## Version: @project-version@
+## X-Curse-Project-ID: 1860377
 ## OptionalDeps: MyLog
 ## SavedVariables: MyUnitFramesDB
 
