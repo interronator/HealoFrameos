@@ -1,0 +1,16 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Button name="MyUnitFramesPartyTemplate" inherits="SecureUnitButtonTemplate,BackdropTemplate" virtual="true">
+        <Scripts>
+            <OnLoad>
+                MyUnitFramesSetupPartyButton(self)
+            </OnLoad>
+        </Scripts>
+    </Button>
+    <Button name="MyUnitFramesRaidTemplate" inherits="SecureUnitButtonTemplate,BackdropTemplate" virtual="true">
+        <Scripts>
+            <OnLoad>
+                MyUnitFramesSetupRaidButton(self)
+            </OnLoad>
+        </Scripts>
+    </Button>
+</Ui>

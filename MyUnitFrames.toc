@@ -1,0 +1,69 @@
+## Interface: 16001
+## AllowLoadGameType: forever
+## Title: MyUnitFrames
+## Notes: X-Perl style unit frames for WoW Forever.
+## Author: masil
+## Version: @project-version@
+## OptionalDeps: MyLog
+## SavedVariables: MyUnitFramesDB
+
+Core\Core.lua
+Core\Secret.lua
+Core\Defaults.lua
+Core\Database.lua
+Core\HideBlizzard.lua
+Core\MoverGrid.lua
+Core\Mover.lua
+Core\BlizzardMovers.lua
+Elements\BarStyle.lua
+Elements\HealthBar.lua
+Elements\HealPrediction.lua
+Elements\PowerBar.lua
+Elements\PowerPrediction.lua
+Elements\ManaBar.lua
+Elements\Portrait.lua
+Elements\DebuffOutline.lua
+Elements\Texts.lua
+Elements\Indicators.lua
+Elements\AuraFilters.lua
+Elements\Auras.lua
+Elements\HotPrediction.lua
+Elements\PartyDebug.lua
+Elements\BlizzardAuraProbe.lua
+Elements\BlizzardAuras.lua
+Elements\PartyBlizzardAuras.lua
+Elements\BigIconProbe.lua
+Elements\CastBar.lua
+Elements\PlayerCastBar.lua
+Elements\FloatingText.lua
+Elements\FloatingTextEvents.lua
+Elements\UnitTooltip.lua
+Elements\Range.lua
+Elements\RaidInfo.lua
+Elements\RoleIcon.lua
+Elements\RaidDebuffs.lua
+Elements\ActionBarRainbow.lua
+Elements\ActionBars.lua
+Elements\StanceBar.lua
+Frames\Templates.xml
+Frames\UnitFrame.lua
+Frames\Player.lua
+Frames\Pet.lua
+Frames\Target.lua
+Elements\ComboPoints.lua
+Frames\TargetTarget.lua
+Frames\Focus.lua
+Frames\Party.lua
+Frames\Raid.lua
+Frames\PartyExtras.lua
+Options\Widgets.lua
+Options\ConfigWindow.lua
+Options\TabGeneral.lua
+Options\TabFrame.lua
+Options\TabRaid.lua
+Options\TabCastBar.lua
+Options\TabUnitTooltip.lua
+Options\TabActionBars.lua
+Options\TabFloatingText.lua
+Core\Commands.lua
+Core\MinimapButton.lua
