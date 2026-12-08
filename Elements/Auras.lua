@@ -749,6 +749,9 @@ function Auras.UpdateGroup(UnitFrame, Icons, Filter, Enabled)
     if Enabled == true then
         local Failed
         List, Failed = MUF.AuraFilters.Collect(Unit, Settings, IsDebuff, Limit)
+        if Failed == true then
+            UnitFrame.AuraReadFailed = true
+        end
         UnitFrame.AuraCounts = UnitFrame.AuraCounts or {}
         local Guid = UnitGUID(Unit)
         UnitFrame.AuraGuids = UnitFrame.AuraGuids or {}
@@ -844,8 +847,28 @@ function Auras.LogBorrow(UnitFrame, Borrow, Event)
     MyLog:Log("Auras", string.format("unit=%s icons=%s combat=%s event=%s", tostring(UnitFrame.Unit), Borrow == true and "blizzard" or "own", tostring(InCombatLockdown()), tostring(Event)))
 end
 
+-- Frames with no game icons to fall back on keep their last icons while reads are
+-- refused. Outside combat nothing else would refresh them until the unit's next aura
+-- change, so they keep retrying until a read works.
+function Auras.HandleReadFailure(UnitFrame, Event)
+    local Refused = UnitFrame.AuraReadFailed == true and Event ~= "PLAYER_REGEN_DISABLED" and InCombatLockdown() == false
+    if Refused == true then
+        Auras.ScheduleReadRetry(UnitFrame)
+    end
+    if (UnitFrame.LastRefused == true) == Refused then
+        return
+    end
+    UnitFrame.LastRefused = Refused
+    if MyLog == nil or (Auras.RefusedLogCount or 0) >= BORROW_LOG_LIMIT then
+        return
+    end
+    Auras.RefusedLogCount = (Auras.RefusedLogCount or 0) + 1
+    MyLog:Log("Auras", string.format("unit=%s reads %s out of combat event=%s", tostring(UnitFrame.Unit), Refused == true and "refused" or "working", tostring(Event)))
+end
+
 function Auras:Update(UnitFrame, Event, _, UpdateInfo)
     UnitFrame.PendingAdded = nil
+    UnitFrame.AuraReadFailed = false
     if Event == "UNIT_AURA" then
         pcall(Auras.NoteChanges, UnitFrame, UpdateInfo)
         pcall(Auras.Trace, UnitFrame, UpdateInfo)
@@ -901,6 +924,7 @@ function Auras:Update(UnitFrame, Event, _, UpdateInfo)
     end
     Auras.PlaceIcons(UnitFrame.DebuffIcons, UnitFrame, DebuffCount, DebuffOffset, Settings.DebuffOffsetX, Settings.DebuffOffsetY, "Debuffs")
     Auras.UpdateGroup(UnitFrame, UnitFrame.DebuffIcons, "HARMFUL", Settings.ShowDebuffs)
+    Auras.HandleReadFailure(UnitFrame, Event)
 end
 
 function Auras:Debug(UnitFrame)
