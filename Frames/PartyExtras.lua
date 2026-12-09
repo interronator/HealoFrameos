@@ -30,8 +30,18 @@ function MiniFrame:Refresh()
     self.NameText:SetText(UnitName(self.Unit))
 end
 
-function MiniFrame:OnEvent()
+function MiniFrame:OnEvent(Event, ...)
     self:Refresh()
+    if self.ShowsHots == true then
+        MUF.PartyPetHots:OnEvent(self, Event, ...)
+    end
+end
+
+function MiniFrame:OnShow()
+    self:Refresh()
+    if self.ShowsHots == true then
+        MUF.PartyPetHots:Update(self)
+    end
 end
 
 function MiniFrame:SetAnchor(Parent, Side, Width)
@@ -42,9 +52,12 @@ function MiniFrame:SetAnchor(Parent, Side, Width)
     -- Beside the frame, not under it: the space below holds the buff and debuff icons.
     if Side == "TOP" then
         self:SetPoint("TOPLEFT", Parent, "TOPRIGHT", MINI_GAP, 0)
-        return
+    else
+        self:SetPoint("BOTTOMLEFT", Parent, "BOTTOMRIGHT", MINI_GAP, 0)
     end
-    self:SetPoint("BOTTOMLEFT", Parent, "BOTTOMRIGHT", MINI_GAP, 0)
+    if self.ShowsHots == true then
+        MUF.PartyPetHots:Layout(self)
+    end
 end
 
 function PartyExtras:CreateMini(Unit)
@@ -81,13 +94,14 @@ function PartyExtras:CreateMini(Unit)
     pcall(Frame.RegisterUnitEvent, Frame, "UNIT_NAME_UPDATE", Unit)
     pcall(Frame.RegisterUnitEvent, Frame, "UNIT_CONNECTION", Unit)
     Frame:SetScript("OnEvent", Frame.OnEvent)
-    Frame:SetScript("OnShow", Frame.Refresh)
+    Frame:SetScript("OnShow", Frame.OnShow)
 
     local OwnerUnit = string.gsub(Unit, "pet$", "")
     OwnerUnit = string.gsub(OwnerUnit, "target$", "")
     Frame:RegisterEvent("GROUP_ROSTER_UPDATE")
     if string.find(Unit, "pet$") ~= nil then
         pcall(Frame.RegisterUnitEvent, Frame, "UNIT_PET", OwnerUnit)
+        MUF.PartyPetHots:Attach(Frame)
         return Frame
     end
 

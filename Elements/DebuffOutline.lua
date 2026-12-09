@@ -17,6 +17,9 @@ local SECRET_FILTERS = { "HARMFUL|RAID", "HARMFUL" }
 local AFTER_COMBAT_REFRESH = 0.5
 local PROBE_LIMIT = 6
 local PROBE_TEXT_LENGTH = 90
+local RECHECK_INTERVAL = 0.5
+local RECHECK_EVENT = "RECHECK"
+local DISPELLABLE_FILTER = "HARMFUL|RAID"
 
 local TYPE_PRIORITY = { "Magic", "Curse", "Poison", "Disease", "Bleed" }
 
@@ -71,6 +74,25 @@ function DebuffOutline:Create(UnitFrame)
     Parts.Right:Show()
 
     UnitFrame.DebuffOutline = Parts
+
+    -- While debuffs cannot be read, a debuff can end without any usable notice, so the
+    -- outline is checked again on a timer.
+    local Elapsed = 0
+    Parts.Ticker = CreateFrame("Frame", nil, UnitFrame)
+    Parts.Ticker:SetScript("OnUpdate", function(_, Delta)
+        if Parts.Uncertain ~= true then
+            return
+        end
+        Elapsed = Elapsed + Delta
+        if Elapsed < RECHECK_INTERVAL then
+            return
+        end
+        Elapsed = 0
+        if UnitFrame.Unit == nil or UnitExists(UnitFrame.Unit) == false then
+            return
+        end
+        DebuffOutline:Update(UnitFrame, RECHECK_EVENT)
+    end)
 end
 
 function DebuffOutline:IsWanted(UnitFrame)
@@ -156,18 +178,32 @@ function DebuffOutline:GetKnownColors(Debuffs)
     return Colors, false
 end
 
--- The debuffs seen in the last full read are remembered by ID, so they can still be
--- colored when listing a unit's debuffs is refused.
+-- The debuffs seen in the last full read are remembered by ID with their type, so they
+-- can still be colored, and dropped once gone, when listing a unit's debuffs is refused.
 function DebuffOutline:RememberInstances(UnitFrame, Debuffs)
+    local Parts = UnitFrame.DebuffOutline
     local InstanceIDs = {}
+    local Types = {}
+    local Trackers = {}
     for _, AuraData in ipairs(Debuffs) do
         local DispelName = AuraData.dispelName
         local InstanceID = AuraData.auraInstanceID
         if InstanceID ~= nil and MUF.IsSecret(InstanceID) == false and DispelName ~= nil and TYPE_COLORS[DispelName] ~= nil then
             InstanceIDs[#InstanceIDs + 1] = InstanceID
+            Types[InstanceID] = DispelName
+            Trackers[InstanceID] = {}
         end
     end
-    UnitFrame.DebuffOutline.KnownInstances = InstanceIDs
+    Parts.KnownInstances = InstanceIDs
+    Parts.KnownTypes = Types
+    Parts.Trackers = Trackers
+end
+
+function DebuffOutline:ForgetInstances(UnitFrame)
+    local Parts = UnitFrame.DebuffOutline
+    Parts.KnownInstances = nil
+    Parts.KnownTypes = nil
+    Parts.Trackers = nil
 end
 
 -- Other ways the game may still list a unit's debuffs when the usual read is refused.
@@ -212,31 +248,62 @@ function DebuffOutline:GetColorsForInstances(Unit, InstanceIDs, Curve)
     return Colors
 end
 
-function DebuffOutline:GetShownIconInstances(UnitFrame)
+-- Colors of the remembered debuffs that are still there. The second result marks every
+-- remembered ID, gone or not, so the icons do not bring an ended one back.
+function DebuffOutline:GetRememberedColors(UnitFrame)
+    local Parts = UnitFrame.DebuffOutline
+    local Seen = {}
+    local Present = {}
+    local Kept = {}
+    for _, InstanceID in ipairs(Parts.KnownInstances or {}) do
+        Seen[InstanceID] = true
+        if MUF.Auras.IsProbedGone(Parts.Trackers[InstanceID], UnitFrame.Unit, InstanceID, "HARMFUL") == false then
+            Kept[#Kept + 1] = InstanceID
+            Present[Parts.KnownTypes[InstanceID]] = true
+        end
+    end
+    if Parts.KnownInstances ~= nil then
+        Parts.KnownInstances = Kept
+    end
+    local Colors = {}
+    for _, TypeName in ipairs(TYPE_PRIORITY) do
+        if Present[TypeName] == true then
+            Colors[#Colors + 1] = TYPE_COLORS[TypeName]
+        end
+    end
+    return Colors, Seen
+end
+
+-- Debuffs gained while reads are refused are only known through their icons. With
+-- remembered debuffs already colored, only the ones I can dispel are added.
+function DebuffOutline:GetIconInstances(UnitFrame, Seen, OnlyDispellable)
     local InstanceIDs = {}
-    for _, InstanceID in ipairs(UnitFrame.DebuffOutline.KnownInstances or {}) do
-        InstanceIDs[#InstanceIDs + 1] = InstanceID
-    end
-    if #InstanceIDs > 0 then
-        return InstanceIDs
-    end
     for _, Icon in ipairs(UnitFrame.DebuffIcons or {}) do
-        if Icon:IsShown() == true and Icon.AuraInstanceID ~= nil then
-            InstanceIDs[#InstanceIDs + 1] = Icon.AuraInstanceID
+        local InstanceID = Icon.AuraInstanceID
+        local Usable = Icon:IsShown() == true and InstanceID ~= nil and MUF.IsSecret(InstanceID) == false and Seen[InstanceID] == nil
+        if Usable == true and MUF.Auras.IsGone(Icon) == false then
+            if OnlyDispellable == false or MUF.Auras.PassesInstanceFilter(UnitFrame.Unit, InstanceID, DISPELLABLE_FILTER) == true then
+                InstanceIDs[#InstanceIDs + 1] = InstanceID
+            end
         end
     end
     return InstanceIDs
 end
 
--- In combat the game hides debuff types but can still color each debuff through a curve,
--- so there the outline gets one piece per debuff, debuffs I can dispel first. Returns nil
--- when nothing could be read at all.
-function DebuffOutline:GetHiddenColors(UnitFrame)
-    local Curve = self:GetColorCurve()
-    if Curve == nil or C_UnitAuras.GetAuraDispelTypeColor == nil then
-        return nil
+function DebuffOutline:GetTrackedColors(UnitFrame, Curve)
+    local Colors, Seen = self:GetRememberedColors(UnitFrame)
+    if Curve == nil then
+        return Colors
     end
-    local Unit = UnitFrame.Unit
+    local InstanceIDs = self:GetIconInstances(UnitFrame, Seen, #Colors > 0)
+    for _, Color in ipairs(self:GetColorsForInstances(UnitFrame.Unit, InstanceIDs, Curve)) do
+        Colors[#Colors + 1] = Color
+    end
+    return Colors
+end
+
+-- Returns nil when the game would not list the unit's debuffs in any way.
+function DebuffOutline:GetListedColors(Unit, Curve)
     for _, Filter in ipairs(SECRET_FILTERS) do
         local Debuffs, Refused = self:ReadDebuffs(Unit, Filter)
         if Refused == false then
@@ -261,15 +328,24 @@ function DebuffOutline:GetHiddenColors(UnitFrame)
             end
         end
     end
-    local InstanceIDs = self:GetShownIconInstances(UnitFrame)
-    if #InstanceIDs == 0 then
-        return nil
+    return nil
+end
+
+-- In combat the game hides debuff types but can still color each debuff through a curve,
+-- so there the outline gets one piece per debuff, debuffs I can dispel first. When the
+-- debuffs cannot be listed either, it falls back to the ones remembered or shown as icons.
+function DebuffOutline:GetHiddenColors(UnitFrame)
+    local Curve = self:GetColorCurve()
+    if C_UnitAuras.GetAuraDispelTypeColor == nil then
+        Curve = nil
     end
-    local Colors = self:GetColorsForInstances(Unit, InstanceIDs, Curve)
-    if #Colors == 0 then
-        return nil
+    if Curve ~= nil then
+        local Colors = self:GetListedColors(UnitFrame.Unit, Curve)
+        if Colors ~= nil then
+            return Colors
+        end
     end
-    return Colors
+    return self:GetTrackedColors(UnitFrame, Curve)
 end
 
 function DebuffOutline.Paint(Strip, Color)
@@ -320,6 +396,7 @@ end
 
 function DebuffOutline:Update(UnitFrame, Event)
     local Parts = UnitFrame.DebuffOutline
+    Parts.Uncertain = false
     if self:IsWanted(UnitFrame) == false then
         Parts.Holder:Hide()
         return
@@ -332,8 +409,9 @@ function DebuffOutline:Update(UnitFrame, Event)
             end
         end)
     end
+    -- A full refresh can mean the frame shows someone else.
     if Event == nil then
-        Parts.KnownInstances = nil
+        self:ForgetInstances(UnitFrame)
     end
     local Debuffs, Refused = self:ReadDebuffs(UnitFrame.Unit, "HARMFUL")
     if Refused == false then
@@ -344,17 +422,11 @@ function DebuffOutline:Update(UnitFrame, Event)
             return
         end
     end
-    local Colors = self:GetHiddenColors(UnitFrame)
-    if Colors ~= nil then
-        self:ShowColors(UnitFrame, Colors)
-        return
+    Parts.Uncertain = true
+    if Event ~= RECHECK_EVENT then
+        self:Probe(UnitFrame, Event)
     end
-    self:Probe(UnitFrame, Event)
-    -- Nothing readable: an aura change keeps the outline as it was, but a full refresh
-    -- can mean the frame shows someone else, so the outline is cleared.
-    if Event == nil then
-        Parts.Holder:Hide()
-    end
+    self:ShowColors(UnitFrame, self:GetHiddenColors(UnitFrame))
 end
 
 function DebuffOutline.Describe(Value)
@@ -418,5 +490,6 @@ function DebuffOutline:Probe(UnitFrame, Event)
         Results[#Results + 1] = self:ProbeCall("durationKnownID", C_UnitAuras.GetAuraDuration, Unit, KnownID)
         Results[#Results + 1] = self:ProbeCall("filteredKnownID", C_UnitAuras.IsAuraFilteredOutByInstanceID, Unit, KnownID, "HARMFUL")
     end
+    Results[#Results + 1] = "exists=" .. tostring(MUF.Auras.ProbeExists(Unit, KnownID, "HARMFUL"))
     MyLog:Log("Outline", string.format("unreadable unit=%s event=%s combat=%s known=%d %s", tostring(Unit), tostring(Event), tostring(InCombatLockdown()), #Known, table.concat(Results, " ")))
 end

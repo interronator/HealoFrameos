@@ -57,6 +57,9 @@ function Auras.IsGone(Icon)
     if Success == true then
         return AuraData == nil
     end
+    if Auras.IsProbedGone(Icon, Icon.Unit, Icon.AuraInstanceID, Icon.Filter) == true then
+        return true
+    end
     -- Reads are refused in combat, so fall back to the end time we saw before combat,
     -- unless the aura was refreshed since (then the real end time is unknown).
     return Icon.ExpirationStale ~= true and Icon.KnownExpiration ~= nil and GetTime() > Icon.KnownExpiration + EXPIRY_GRACE
@@ -188,6 +191,45 @@ function Auras.PassesInstanceFilter(Unit, AuraInstanceID, Filter)
     return FilteredOut == false
 end
 
+-- Asks whether an aura is still there through the lookups that keep answering while aura
+-- reads are refused. Nil means none of them could tell.
+function Auras.ProbeExists(Unit, AuraInstanceID, Filter)
+    if AuraInstanceID == nil or MUF.IsSecret(AuraInstanceID) == true then
+        return nil
+    end
+    local Passes = Auras.PassesInstanceFilter(Unit, AuraInstanceID, Filter)
+    if Passes ~= nil then
+        return Passes
+    end
+    local Outline = MUF.DebuffOutline
+    if Outline == nil or C_UnitAuras.GetAuraDispelTypeColor == nil then
+        return nil
+    end
+    local Curve = Outline:GetColorCurve()
+    if Curve == nil then
+        return nil
+    end
+    local Success, Color = pcall(C_UnitAuras.GetAuraDispelTypeColor, Unit, AuraInstanceID, Curve)
+    if Success == false then
+        return nil
+    end
+    if MUF.IsSecret(Color) == true then
+        return true
+    end
+    return Color ~= nil
+end
+
+-- "Gone" is only believed after the same lookup has said this aura was there, in case it
+-- answers "gone" for everything while reads are refused. Tracker holds that memory.
+function Auras.IsProbedGone(Tracker, Unit, AuraInstanceID, Filter)
+    local Exists = Auras.ProbeExists(Unit, AuraInstanceID, Filter)
+    if Exists == true then
+        Tracker.ProbeSawAura = true
+        return false
+    end
+    return Exists == false and Tracker.ProbeSawAura == true
+end
+
 function Auras.IsAddedFor(UnitFrame, AuraData, IsDebuff)
     if type(AuraData) ~= "table" then
         return false
@@ -249,6 +291,7 @@ function Auras.AssignIcon(Icon, Unit, Filter, AuraData, Settings)
     Icon.Unit = Unit
     Icon.Filter = Filter
     Icon.AuraInstanceID = AuraData.auraInstanceID
+    Icon.ProbeSawAura = nil
     Icon.CastExpiration = nil
     Icon.SpellID = nil
     if MUF.AuraFilters.IsKnownValue(AuraData.spellId) == true then

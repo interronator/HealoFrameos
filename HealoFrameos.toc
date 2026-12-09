@@ -56,6 +56,7 @@ Frames\TargetTarget.lua
 Frames\Focus.lua
 Frames\Party.lua
 Frames\Raid.lua
+Frames\PartyPetHots.lua
 Frames\PartyExtras.lua
 Options\Widgets.lua
 Options\ConfigWindow.lua
